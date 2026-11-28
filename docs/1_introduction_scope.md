@@ -89,7 +89,7 @@ Các thao tác hướng dữ liệu mà hệ thống phải cung cấp. Cột cu
 
 | Mã | Nhóm | Yêu cầu | Cách đáp ứng / bằng chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-01 | Hiệu năng | Tìm tác phẩm theo từ khóa trả kết quả dưới 200 ms với 50 000 tác phẩm. | Chỉ mục GIN `pg_trgm`; đo được 0,5–4,2 ms (`SQL/tests/performance_tests.sql`, P1) | Đạt |
+| NFR-01 | Hiệu năng | Tìm tác phẩm theo từ khóa trả kết quả dưới 200 ms với 50 000 tác phẩm. | Chỉ mục GIN `pg_trgm`; đo được 0,02–0,6 ms (`SQL/tests/performance_tests.sql`, P1) | Đạt |
 | NFR-02 | Hiệu năng | Lấy 20 lượt xem gần nhất của một hồ sơ dưới 50 ms với 420 000 lượt xem. | Chỉ mục `watch_history_recent_idx`; đo được dưới 0,1 ms (P3) | Đạt |
 | NFR-03 | Toàn vẹn | Các quy tắc nghiệp vụ ở mục 1.2.5 được bắt buộc trong CSDL tại thời điểm ghi, kể cả khi dữ liệu được ghi trực tiếp không qua ứng dụng. Ngoại lệ: BR-24 là giá trị tính trong view. | Ràng buộc và trigger; 40 ca kiểm thử (`SQL/tests/constraint_tests.sql`) | Đạt |
 | NFR-04 | Bảo mật | Không lưu mật khẩu gốc. | Cột `password_hash`; dữ liệu mẫu băm bằng bcrypt (`crypt`, `gen_salt('bf')`) | Đạt với dữ liệu mẫu; ứng dụng phải băm khi đăng ký |

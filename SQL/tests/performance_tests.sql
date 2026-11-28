@@ -1,8 +1,9 @@
 /*
  * Mini-Netflix database: performance tests (report section 4.2).
- * Run as a superuser on a TEST copy loaded with 01-06: the script adds about
- * 50 000 movies and 300 000 viewing sessions, and drops indexes temporarily,
- * which locks the tables while it runs. Everything is rolled back at the end.
+ * Run as a superuser on a TEST copy loaded with 01-06 (08 and 09 optional):
+ * the script adds 50 000 movies (150 000 rows in titles, contents, movies)
+ * and 420 000 viewing sessions, and drops indexes temporarily, which locks
+ * the tables while it runs. Everything is rolled back at the end.
  *
  * Each case runs the same query with and without the index under test and
  * prints the plan with its execution time. Timings depend on the machine.
@@ -46,7 +47,11 @@ SELECT c.content_id,
 SET CONSTRAINTS ALL IMMEDIATE;
 SET CONSTRAINTS ALL DEFERRED;
 
-/* 12 000 sessions per adult profile with an active plan, inside its plan dates. */
+/*
+ * 12 000 sessions per adult profile with an active plan, inside its plan dates.
+ * Only the 35 such profiles of 06_seed_sample_data.sql (U000003 to U000030)
+ * are used, so the volume is 420 000 whether or not 09 has been loaded.
+ */
 INSERT INTO watch_history (user_id, profile_num, content_id, started_at, ended_at, position_seconds)
 SELECT p.user_id,
        p.profile_num,
@@ -59,7 +64,8 @@ SELECT p.user_id,
        ON cs.user_id = p.user_id
 
        CROSS JOIN generate_series(1, 12000) AS n
- WHERE NOT p.is_kids;
+ WHERE NOT p.is_kids
+   AND p.user_id <= 'U000030';
 
 ANALYZE titles;
 ANALYZE contents;

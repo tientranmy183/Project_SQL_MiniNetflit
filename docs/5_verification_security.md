@@ -5,14 +5,14 @@
 [SQL/tests/constraint_tests.sql](../SQL/tests/constraint_tests.sql) chứng minh các ràng buộc và trigger chấp nhận dữ liệu hợp lệ và chặn dữ liệu không hợp lệ.
 
 **Cách thực hiện:**
-1. Nạp các file `01` đến `06` vào CSDL, rồi chạy script bằng `psql` với quyền superuser.
+1. Nạp các file `01` đến `06` vào CSDL (có thể đã nạp thêm `08`, `09`), rồi chạy script bằng `psql` với quyền superuser.
 2. Script tạo bộ dữ liệu riêng (tài khoản `T000001`, `T000002`, một gói 2 hồ sơ, một phim lẻ 18+, một phim bộ), nên không phụ thuộc dữ liệu mẫu.
 3. Mỗi ca chạy trong một giao dịch con. Ràng buộc trì hoãn được ép kiểm tra ngay (`SET CONSTRAINTS ALL IMMEDIATE`), giống như khi `COMMIT`.
 4. Toàn bộ được hoàn tác ở cuối, nên dữ liệu không đổi.
 
 Mỗi dòng kết quả ghi `PASS` khi kết quả khớp kỳ vọng, kèm mã lỗi PostgreSQL.
 
-**Kết quả:** 40/40 ca `PASS`, chạy ngày 24/11/2026.
+**Kết quả:** 40/40 ca `PASS`, chạy ngày 28/11/2026.
 
 | Nhóm | Ca kiểm tra | Kỳ vọng | Bị chặn bởi |
 |---|---|---|---|
@@ -119,7 +119,7 @@ GRANT SELECT (user_id, username, gender, account_type_code, created_at) ON users
 
 [SQL/tests/rbac_tests.sql](../SQL/tests/rbac_tests.sql) chuyển sang từng vai trò (`SET LOCAL ROLE`), thử thao tác, rồi hoàn tác. Script được chạy sau `08_roles.sql`.
 
-**Kết quả:** 28/28 ca `PASS`, chạy ngày 24/11/2026.
+**Kết quả:** 28/28 ca `PASS`, chạy ngày 28/11/2026.
 
 | Vai trò | Được phép (đã kiểm tra) | Bị từ chối (đã kiểm tra) |
 |---|---|---|

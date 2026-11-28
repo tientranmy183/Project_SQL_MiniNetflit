@@ -66,12 +66,12 @@ Các trigger kiểm tra phân cấp và năm phát hành là constraint trigger 
 
 ### Truy vấn nâng cao
 
-[SQL/07_queries.sql](../SQL/07_queries.sql) có 14 truy vấn, mỗi truy vấn trả lời một câu hỏi nghiệp vụ. Cột "Số dòng" là kết quả khi chạy trên toàn bộ dữ liệu mẫu (`05`, `06`, `09`) ngày 24/11/2026. Dữ liệu mẫu tính ngày theo `CURRENT_DATE`, nên số dòng có thể khác khi chạy vào ngày khác.
+[SQL/07_queries.sql](../SQL/07_queries.sql) có 14 truy vấn, mỗi truy vấn trả lời một câu hỏi nghiệp vụ. Cột "Số dòng" là kết quả khi chạy trên toàn bộ dữ liệu mẫu (`05`, `06`, `09`) ngày 28/11/2026. Dữ liệu mẫu tính ngày theo `CURRENT_DATE`, nên số dòng có thể khác khi chạy vào ngày khác.
 
 | # | Câu hỏi nghiệp vụ | Kỹ thuật | Số dòng |
 |---|---|---|---|
 | Q01 | 10 tác phẩm có nhiều người xem nhất 30 ngày qua | JOIN nhiều bảng qua hai lớp con, `COUNT(DISTINCT)`, `GROUP BY` | 10 |
-| Q02 | Doanh thu thuần theo tháng và gói | `SUM(CASE ...)`, `FILTER`, `date_trunc` | 25 |
+| Q02 | Doanh thu thuần theo tháng và gói | `SUM(CASE ...)`, `FILTER`, `date_trunc` | 22 |
 | Q03 | Người đang trả phí nhưng 14 ngày chưa xem gì | `NOT EXISTS` trên view | 14 |
 | Q04 | "Tiếp tục xem" của từng hồ sơ | CTE, `ROW_NUMBER() OVER` | 141 |
 | Q05 | Tập tiếp theo cần xem của từng phim bộ đang xem | Subquery tương quan, so sánh bộ giá trị, `LEFT JOIN` | 389 |
@@ -87,24 +87,24 @@ Các trigger kiểm tra phân cấp và năm phát hành là constraint trigger 
 
 ### Kiểm tra hiệu năng
 
-[SQL/tests/performance_tests.sql](../SQL/tests/performance_tests.sql) chạy trên một bản sao CSDL thử:
-1. Thêm 50 000 phim lẻ và 420 000 lượt xem, nên dữ liệu có 50 030 tác phẩm và 420 200 lượt xem.
+[SQL/tests/performance_tests.sql](../SQL/tests/performance_tests.sql) chạy trên một bản sao CSDL thử đã nạp đủ theo thứ tự cài đặt (`01`–`06`, `08`, `09`):
+1. Thêm 50 000 phim lẻ (150 000 dòng ở `titles`, `contents`, `movies`) và 420 000 lượt xem (12 000 lượt cho mỗi hồ sơ người lớn của 35 hồ sơ trong `06`). Dữ liệu khi đo có 50 050 tác phẩm và 422 800 lượt xem.
 2. Chạy mỗi truy vấn với và không có chỉ mục cần đo (xóa chỉ mục tạm thời trong `SAVEPOINT`).
 3. Hoàn tác toàn bộ (`ROLLBACK`) sau khi đo.
 
 Cả script chạy trong khoảng 20 giây.
 
-**Kết quả đo:** PostgreSQL 18, locale `C`, máy cá nhân, thời gian `Execution Time` của `EXPLAIN ANALYZE`, hai lần chạy.
+**Kết quả đo:** PostgreSQL 18, locale `C`, máy cá nhân, thời gian `Execution Time` của `EXPLAIN ANALYZE`, hai lần chạy ngày 28/11/2026.
 
 | Ca | Truy vấn | Có chỉ mục | Không có chỉ mục | Kế hoạch thực thi |
 |---|---|---|---|---|
-| P1 | Tìm tác phẩm `ILIKE '%tinh%'` | 0,5 – 4,2 ms | 11,6 – 12,0 ms | Bitmap Index Scan trên `titles_name_trgm_idx` thay cho Seq Scan |
-| P2 | Đếm lượt xem của một nội dung | 1,9 ms | 1,3 – 1,9 ms | Lần chạy thứ hai không dùng chỉ mục: planner chọn quét khóa chính |
-| P3 | 20 lượt xem gần nhất của một hồ sơ | 0,03 – 0,06 ms | 2,8 – 4,3 ms | Index Scan theo thứ tự thay cho quét 12 000 dòng rồi sắp xếp |
+| P1 | Tìm tác phẩm `ILIKE '%tinh%'` | 0,02 – 0,6 ms | 13,0 – 13,7 ms | Bitmap Index Scan trên `titles_name_trgm_idx` thay cho Seq Scan |
+| P2 | Đếm lượt xem của một nội dung | 1,9 – 2,0 ms | 1,4 – 1,5 ms | Lần chạy thứ hai không dùng chỉ mục: planner chọn Index Only Scan trên khóa chính |
+| P3 | 20 lượt xem gần nhất của một hồ sơ | 0,03 ms | 2,0 ms | Index Scan theo thứ tự thay cho quét 12 000 dòng rồi sắp xếp |
 
 **Nhận xét:**
-- **P1, yêu cầu phi chức năng "tìm kiếm dưới 200 ms":** đạt ở cả hai trường hợp với 50 000 tác phẩm. Chỉ mục trigram nhanh hơn khoảng 3 đến 20 lần. Khoảng cách này lớn dần theo số tác phẩm, vì quét tuần tự tăng tuyến tính.
-- **P3:** chỉ mục `watch_history_recent_idx` nhanh hơn khoảng 50 đến 100 lần, vì nó trả 20 dòng mới nhất mà không phải đọc và sắp xếp toàn bộ lịch sử của hồ sơ.
+- **P1, yêu cầu phi chức năng "tìm kiếm dưới 200 ms":** đạt ở cả hai trường hợp với 50 000 tác phẩm. Chỉ mục trigram nhanh hơn ít nhất khoảng 20 lần (lần chạy đầu); lần chạy thứ hai, khi dữ liệu đã nằm trong bộ đệm, còn nhanh hơn nhiều. Khoảng cách này lớn dần theo số tác phẩm, vì quét tuần tự tăng tuyến tính.
+- **P3:** chỉ mục `watch_history_recent_idx` nhanh hơn khoảng 70 lần, vì nó trả 20 dòng mới nhất mà không phải đọc và sắp xếp toàn bộ lịch sử của hồ sơ.
 - **P2:** chỉ mục `watch_history_content_idx` không mang lại lợi ích rõ ràng. PostgreSQL 18 quét được chỉ mục khóa chính `(user_id, profile_num, content_id, started_at)` kể cả khi điều kiện không nằm ở cột đầu, nên nhanh tương đương. Nhóm có thể cân nhắc bỏ chỉ mục này, nhưng cần đo thêm thao tác xóa nội dung, vì khóa ngoại `RESTRICT` cũng tra theo `content_id`.
 
 **Giới hạn của phép đo:**

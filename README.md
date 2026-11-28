@@ -76,7 +76,7 @@ psql -d Mini-Netflix -v ON_ERROR_STOP=1 -f SQL/08_roles.sql
 psql -d Mini-Netflix -v ON_ERROR_STOP=1 -f SQL/09_seed_more_data.sql
 ```
 
-`08_roles.sql` cần quyền superuser vì tạo vai trò. `09_seed_more_data.sql` thêm khoảng 3 700 dòng dữ liệu mẫu, chỉ chạy một lần ngay sau `06`. Truy vấn mẫu nằm ở `SQL/07_queries.sql` và chỉ đọc dữ liệu.
+`08_roles.sql` cần quyền superuser vì tạo vai trò. `09_seed_more_data.sql` thêm 3 679 dòng dữ liệu mẫu (tổng cộng 4 706 dòng cùng `05`, `06`), chỉ chạy một lần sau `06`. Truy vấn mẫu nằm ở `SQL/07_queries.sql` và chỉ đọc dữ liệu.
 
 ## Kiểm thử
 
@@ -87,7 +87,13 @@ psql -d Mini-Netflix -f SQL/tests/constraint_tests.sql
 psql -d Mini-Netflix -f SQL/tests/rbac_tests.sql
 ```
 
-`performance_tests.sql` thêm khoảng 470 000 dòng và tạm xóa chỉ mục trong lúc chạy, nên chỉ chạy trên một database thử.
+```bash
+psql -d Mini-Netflix -f SQL/tests/performance_tests.sql
+```
+
+`performance_tests.sql` thêm 570 000 dòng (50 000 phim lẻ và 420 000 lượt xem), tạm xóa chỉ mục trong lúc chạy rồi hoàn tác, mất khoảng 20 giây. Script khóa bảng trong lúc chạy, nên chỉ chạy trên một database thử.
+
+Các script kiểm thử cần ít nhất `01`–`06`; chạy được cả khi đã nạp `08`, `09`. `rbac_tests.sql` cần thêm `08`.
 
 ## Cấu trúc thư mục
 
@@ -101,7 +107,7 @@ SQL/
   06_seed_sample_data.sql  Dữ liệu mẫu tiếng Việt: tài khoản, gói, phim, lịch sử xem
   07_queries.sql   14 truy vấn nâng cao
   08_roles.sql     Phân quyền theo vai trò (GRANT/REVOKE)
-  09_seed_more_data.sql  Thêm khoảng 3 700 dòng dữ liệu mẫu tiếng Việt
+  09_seed_more_data.sql  Thêm 3 679 dòng dữ liệu mẫu tiếng Việt
   tests/
     constraint_tests.sql   Kiểm tra ràng buộc và trigger
     rbac_tests.sql         Kiểm tra phân quyền
@@ -115,8 +121,9 @@ docs/
   4_implementation.md     Cài đặt, truy vấn nâng cao, hiệu năng (mục 4)
   5_verification_security.md  Kiểm thử ràng buộc và phân quyền (mục 5)
 notebook/
-  eer_diagram.png  Sơ đồ EER (ký hiệu Elmasri)
+  eer_diagram.png  Sơ đồ EER (ký hiệu Elmasri, kèm .svg)
   physical_erd.png Sơ đồ vật lý Crow's Foot (kèm .svg và mã nguồn .mmd)
+  database_evaluation.md  Tự đánh giá CSDL theo tiêu chí chấm điểm
 report/            Báo cáo Word theo mẫu môn học
-Requirement/       Tài liệu yêu cầu của môn học
+Requirement/       Tài liệu yêu cầu của môn học (xem Requirement/README.md)
 ```

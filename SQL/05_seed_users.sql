@@ -1,7 +1,8 @@
 /*
  * Mini-Netflix database: account types and users seed data.
- * Run last, after 04_views.sql. The account_types and users tables, and the
- * foreign key between them, are created in 01_tables.sql.
+ * Run after 04_views.sql and before 06_seed_sample_data.sql. The
+ * account_types and users tables, and the foreign key between them, are
+ * created in 01_tables.sql.
  *
  * Test data only: every seeded user has the password 'demo123',
  * stored as a bcrypt hash.

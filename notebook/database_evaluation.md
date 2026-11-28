@@ -6,7 +6,7 @@
 
 ## 1. Tổng quan Kiến trúc CSDL
 
-CSDL hiện tại gồm **18 bảng**, **11 chỉ mục bổ sung**, **6 hàm trigger / 12 trigger**, **3 view**, **4 vai trò nhóm + 4 vai trò đăng nhập (RBAC)** và hơn **3.700+ dòng dữ liệu mẫu** (cùng bộ test tự hoàn tác):
+CSDL hiện tại gồm **18 bảng**, **11 chỉ mục bổ sung**, **6 hàm trigger / 12 trigger**, **3 view**, **4 vai trò nhóm + 4 vai trò đăng nhập (RBAC)** và **4 706 dòng dữ liệu mẫu** (1 027 dòng từ `05`–`06`, 3 679 dòng từ `09`), cùng bộ test tự hoàn tác:
 
 - **Nhóm Tài khoản & Hồ sơ**: `account_types`, `users`, `profiles` (thực thể yếu của `users`).
 - **Nhóm Gói cước & Thanh toán**: `plans`, `subscriptions`, `payments`.
@@ -40,18 +40,18 @@ CSDL hiện tại gồm **18 bảng**, **11 chỉ mục bổ sung**, **6 hàm tr
   - Thu hồi toàn bộ quyền mặc định của `PUBLIC`, tách 4 vai trò nhóm (`netflix_admin`, `netflix_moderator`, `netflix_app`, `netflix_analyst`) và 4 login role tương ứng.
   - Phân quyền chi tiết tới **mức cột**: `netflix_app` chỉ sửa được các cột thông tin cơ bản của `users` (không tự nâng `account_type_code`), lịch sử `payments` chỉ được thêm (`INSERT`), `netflix_analyst` bị ẩn `email` và `password_hash`.
   - Tất cả 6 hàm trigger được cấu hình `SECURITY DEFINER SET search_path = public, pg_temp` và thu hồi quyền `EXECUTE` từ `PUBLIC`.
-- **Bộ test bài bản**: `constraint_tests.sql` (40 ca kiểm tra ràng buộc/trigger), `rbac_tests.sql` (kiểm tra phân quyền), và `performance_tests.sql` (đo `EXPLAIN ANALYZE` trên ~50.000 phim và ~420.000 lượt xem).
+- **Bộ test bài bản**: `constraint_tests.sql` (40 ca kiểm tra ràng buộc/trigger), `rbac_tests.sql` (28 ca kiểm tra phân quyền), và `performance_tests.sql` (đo `EXPLAIN ANALYZE` trên 50 000 phim và 420 000 lượt xem thêm vào).
 
 ### 2.5. Truy vấn & Chỉ mục Phù hợp Thực tế
 - 14 truy vấn trong `SQL/07_queries.sql` bao phủ đầy đủ `JOIN` đa bảng qua phân cấp EER, CTE, Window Function (`ROW_NUMBER`, `RANK`, `LAG`), Subquery tương quan và thống kê theo khung giờ.
-- Chỉ mục `titles_name_trgm_idx` (`GIN pg_trgm`) giúp tìm kiếm `ILIKE '%...%'` dưới `5 ms` (đạt yêu cầu phi chức năng `< 200 ms`), và `watch_history_recent_idx` tối ưu truy vấn "Tiếp tục xem" nhanh hơn 50–100 lần.
+- Chỉ mục `titles_name_trgm_idx` (`GIN pg_trgm`) giúp tìm kiếm `ILIKE '%...%'` dưới `1 ms` (đạt yêu cầu phi chức năng `< 200 ms`), và `watch_history_recent_idx` tối ưu truy vấn "Tiếp tục xem" nhanh hơn khoảng 70 lần.
 
 ---
 
 ## 3. Hạn chế & Điểm có thể Cải thiện
 
-### 3.1. Thiếu tầng Ứng dụng Demo (Yêu cầu Giai đoạn 4)
-- Theo kế hoạch đánh giá môn học (`INT1313`), Giai đoạn 4 yêu cầu **giao diện (UI) và backend đơn giản** (Python/Flask, Node.js hoặc Java) kết nối trực tiếp tới CSDL khi bảo vệ đồ án. Hiện tại repository mới hoàn thiện tầng CSDL và tài liệu, **chưa có mã nguồn backend/UI**.
+### 3.1. Tầng Ứng dụng Demo (Giai đoạn 4): ngoài phạm vi
+- Kế hoạch đánh giá gốc của môn học (`INT1313`) có yêu cầu **giao diện (UI) và backend đơn giản** ở Giai đoạn 4. Yêu cầu này đã được giảm, nên nhóm không làm. Khi bảo vệ, nhóm demo trực tiếp trên PostgreSQL bằng `psql`: truy vấn trong `SQL/07_queries.sql` và các bộ kiểm thử trong `SQL/tests/`.
 
 ### 3.2. Một số Edge Case nhỏ ở Mức Trigger & Chỉ mục
 - **Giảm thời lượng video (`contents.duration_seconds`)**: Trigger `watch_history_enforce_position` chỉ chạy khi `INSERT/UPDATE` trên `watch_history`. Nếu quản trị viên cập nhật giảm `contents.duration_seconds` nhỏ hơn `position_seconds` đã lưu trước đó, hệ thống chưa có trigger kiểm tra ngược từ `contents`.
@@ -60,7 +60,8 @@ CSDL hiện tại gồm **18 bảng**, **11 chỉ mục bổ sung**, **6 hàm tr
 - **Chỉ mục `watch_history_content_idx`**: Theo kết quả đo trong `docs/4_implementation.md`, chỉ mục này không nhanh hơn rõ rệt so với quét khóa chính ở bài test `COUNT(*)`, nhưng vẫn hữu ích cho kiểm tra khóa ngoại `ON DELETE RESTRICT` khi xóa `contents`.
 
 ### 3.3. Đồng bộ Tài liệu Phụ
-- Tệp `Requirement/README.md` vẫn giữ nội dung mô tả bản nháp cũ dùng MySQL; nên ghi chú lại hoặc bỏ qua để tránh nhầm lẫn với `README.md` ở thư mục gốc (PostgreSQL 18).
+- Đã xử lý (28/11/2026): `Requirement/README.md` được viết lại thành mục lục tài liệu môn học (bỏ nội dung nháp MySQL cũ); thư mục trùng `YeuCau/` được gộp vào `Requirement/`.
+- Báo cáo Word còn để trống **Ngày nộp** và **Phiên bản** ở trang bìa; cần điền trước khi nộp.
 
 ---
 
@@ -71,5 +72,5 @@ CSDL hiện tại gồm **18 bảng**, **11 chỉ mục bổ sung**, **6 hàm tr
 | **Mô hình hóa EER & Quan hệ** | Xuất sắc | Thể hiện đầy đủ phân cấp EER kép, shared subclass, thực thể yếu, M:N |
 | **Chuẩn hóa (3NF/BCNF)** | Rất tốt | 18/18 bảng đạt BCNF ở mức logic; ngoại lệ vật lý có kiểm soát bằng trigger |
 | **Kỹ thuật SQL & Ràng buộc** | Rất tốt | Dùng `EXCLUDE USING gist`, `FOR UPDATE`, `DEFERRABLE` trigger, `pg_trgm` |
-| **Bảo mật & Kiểm thử** | Rất tốt | RBAC phân quyền tới mức cột, `SECURITY DEFINER`, 40 ca test tự động |
-| **Tích hợp Ứng dụng (Giai đoạn 4)** | Chưa có | Cần bổ sung backend + UI đơn giản kết nối PostgreSQL để hoàn thiện bảo vệ |
+| **Bảo mật & Kiểm thử** | Rất tốt | RBAC phân quyền tới mức cột, `SECURITY DEFINER`, 40 ca test ràng buộc + 28 ca test phân quyền |
+| **Tích hợp Ứng dụng (Giai đoạn 4)** | Ngoài phạm vi | Yêu cầu UI/backend đã được giảm; demo trực tiếp bằng `psql` |
